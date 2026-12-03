@@ -1,1 +1,36 @@
-rarefun::match_spatial_points()
+
+
+
+
+# load the funciton
+source("hw_speed/match_spatial_points.R")
+
+
+
+
+
+
+# Example datasets
+Aa <- data.frame(
+  id = c("fish1", "fish2", "fish3"),
+  lat = c(40.7128, 40.7228, 40.7328),
+  lon = c(-74.0060, -74.0160, -74.0260)
+)
+Bb <- data.frame(
+  id = c("grid1", "grid2"),
+  lat = c(40.7000, 40.7500),
+  lon = c(-74.0000, -74.0200)
+)
+
+#' # Fast matching (Euclidean-based)
+match_spatial_points(Aa, Bb, fast = TRUE)
+#'
+#' # Accurate matching (geodesic-based)
+match_spatial_points(Aa, Bb, fast = FALSE)
+#'
+#' # Apply maximum distance threshold
+match_spatial_points(Aa, Bb, max_dist = 2000)
+
+
+
+
