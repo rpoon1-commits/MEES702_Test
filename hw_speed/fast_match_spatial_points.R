@@ -82,17 +82,24 @@ match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
 
   # Input validation
   stopifnot(
+    # checks if A and B are data frames
     is.data.frame(A) && is.data.frame(B),
+    # check if the type of data in data frames are correct
     all(c("id", "lat", "lon") %in% names(A)),
     all(c("id", "lat", "lon") %in% names(B)),
+    # check if latitude and longitude inputs are numeric numbers
     is.numeric(A$lat) && is.numeric(A$lon),
     is.numeric(B$lat) && is.numeric(B$lon),
+    # check if latitude and longitude inputs are finite numbers
     all(is.finite(A$lat)) && all(is.finite(A$lon)),
     all(is.finite(B$lat)) && all(is.finite(B$lon)),
+    # check if latitude inputs are valid coordinates between -90 and 90
     all(A$lat >= -90 & A$lat <= 90),
     all(B$lat >= -90 & B$lat <= 90),
+    # check if lonitude inputs are valid coordinates between -180 and 180
     all(A$lon >= -180 & A$lon <= 180),
     all(B$lon >= -180 & B$lon <= 180),
+    # check if max_dist is numeric, is a single number, and greater than 0
     is.numeric(max_dist) && length(max_dist) == 1 && max_dist >= 0
   )
 
