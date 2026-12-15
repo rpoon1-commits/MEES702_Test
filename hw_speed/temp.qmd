@@ -1,0 +1,36 @@
+---
+title: "Fast match_spatial_points Report"
+author: "Raymond"
+date: December 15, 2026
+date-format: "MM/DD/YYYY"
+format: pdf
+# number-sections: true
+# toc: true
+# editor_options:
+#   chunk_output_type: inline
+# knitr:
+#     opts_chunk:
+#         echo: true
+#         collapse: false
+#         message: false
+#         warning: false
+#         comment: "#>"
+#         R.options:
+#             knitr.graphics.auto_pdf: true
+---
+
+# Introduction
+
+  For the final homework assignment for the class MEES702 "Advanced R 
+Programming", I am attempting to optimize the code for the function
+`rarefun::match_spatial_points()`.
+  
+  
+# Unoptimized Code
+
+  The function `rarefun::match_spatial_points()` is part of the R package 
+`rarefun: Functions for Rare Events Analysis` written by	Vyacheslav Lyubchich.
+The purpose of this code is to match the coordinated found in "List A" to the 
+points found in "List B" using one of two methods: fast Euclidean distance-
+matching and slower geodesic distance-based matching. You can optionally set a
+maximum distance for the matches. 

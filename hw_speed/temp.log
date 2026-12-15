@@ -1,0 +1,27 @@
+This is LuaHBTeX, Version 1.24.0 (TeX Live 2026)  (format=lualatex 2026.10.19)  15 DEC 2026 17:49
+ restricted system commands enabled.
+**temp.tex
+(./temp.tex
+LaTeX2e <2026-06-01>
+L3 programming layer <2026-09-09>
+[\directlua]:1: module 'ltluatex' not found:
+	no field package.preload['ltluatex']
+	[kpse lua searcher] file not found: 'ltluatex'
+stack traceback:
+	[C]: in function 'require'
+	[\directlua]:1: in main chunk.
+<everyjob> ...f \tokszero =0 \directlua {require("ltluatex")}
+                                                   \endgroup \directlua {if ...
+l.1 
+  % Options for packages loaded elsewhere
+
+Here is how much of LuaTeX's memory you used:
+ 7 strings out of 475604
+ 100000,662416 words of node,token memory allocated
+ 275 words of node memory still in use:
+   1 hlist, 1 dir, 39 glue_spec nodes
+   avail lists: 2:12,3:3,4:1
+ 23029 multiletter control sequences out of 65536+600000
+ 14 fonts using 591679 bytes
+ 5i,0n,0p,49b,15s stack positions out of 10000i,1000n,20000p,200000b,200000s
+!  ==> Fatal error occurred, no output PDF file produced!
