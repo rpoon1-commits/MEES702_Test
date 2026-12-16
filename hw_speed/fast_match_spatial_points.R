@@ -80,29 +80,86 @@ match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
   name_A <- deparse(substitute(A))
   name_B <- deparse(substitute(B))
 
-  # Input validation
-  stopifnot(
-    # checks if A and B are data frames
-    is.data.frame(A) && is.data.frame(B),
-    # check if the type of data in data frames are correct
-    all(c("id", "lat", "lon") %in% names(A)),
-    all(c("id", "lat", "lon") %in% names(B)),
-    # check if latitude and longitude inputs are numeric numbers
-    is.numeric(A$lat) && is.numeric(A$lon),
-    is.numeric(B$lat) && is.numeric(B$lon),
-    # check if latitude and longitude inputs are finite numbers
-    all(is.finite(A$lat)) && all(is.finite(A$lon)),
-    all(is.finite(B$lat)) && all(is.finite(B$lon)),
-    # check if latitude inputs are valid coordinates between -90 and 90
-    all(A$lat >= -90 & A$lat <= 90),
-    all(B$lat >= -90 & B$lat <= 90),
-    # check if lonitude inputs are valid coordinates between -180 and 180
-    all(A$lon >= -180 & A$lon <= 180),
-    all(B$lon >= -180 & B$lon <= 180),
-    # check if max_dist is numeric, is a single number, and greater than 0
-    is.numeric(max_dist) && length(max_dist) == 1 && max_dist >= 0
-  )
-
+  # # Input validation
+  # stopifnot(
+  #   # checks if A and B are data frames
+  #   is.data.frame(A) && is.data.frame(B),
+  #   # check if the type of data in data frames are correct
+  #   all(c("id", "lat", "lon") %in% names(A)),
+  #   all(c("id", "lat", "lon") %in% names(B)),
+  #   # check if latitude and longitude inputs are numeric numbers
+  #   is.numeric(A$lat) && is.numeric(A$lon),
+  #   is.numeric(B$lat) && is.numeric(B$lon),
+  #   # check if latitude and longitude inputs are finite numbers
+  #   all(is.finite(A$lat)) && all(is.finite(A$lon)),
+  #   all(is.finite(B$lat)) && all(is.finite(B$lon)),
+  #   # check if latitude inputs are valid coordinates between -90 and 90
+  #   all(A$lat >= -90 & A$lat <= 90),
+  #   all(B$lat >= -90 & B$lat <= 90),
+  #   # check if longitude inputs are valid coordinates between -180 and 180
+  #   all(A$lon >= -180 & A$lon <= 180),
+  #   all(B$lon >= -180 & B$lon <= 180),
+  #   # check if max_dist is numeric, is a single number, and greater than 0
+  #   is.numeric(max_dist) && length(max_dist) == 1 && max_dist >= 0
+  # )
+  ## Input validation
+  
+  # checks if A and B are data frames
+  if (!is.data.frame(A) || !is.data.frame(B)) {
+    stop("Message: Please enter a data frame for input A and B.",
+         call. = FALSE)
+  }  
+  # check if the type of data in data frames are correct
+  if (!all(c("id", "lat", "lon") %in% names(A))) {
+    stop("Message: Please enter the correct data names 'id', 'lat', and 'lon' 
+         for input A.", call. = FALSE)
+  }
+  if (!all(c("id", "lat", "lon") %in% names(B))) {
+    stop("Message: Please enter the correct data names 'id', 'lat', and 'lon' 
+         for input A.", call. = FALSE)
+  }
+  # check if latitude and longitude inputs are finite numbers
+  if (!is.numeric(A$lat) || !is.numeric(A$lon)) {
+    stop("Message: Please enter numeric latitude or longitude inputs for 
+         input A.", call. = FALSE)
+  }
+  if (!is.numeric(B$lat) || !is.numeric(B$lon)) {
+    stop("Message: Please enter numeric latitude or longitude inputs for 
+         input B.", call. = FALSE)
+  }
+  # check if latitude inputs are valid coordinates between -90 and 90
+  if (!all(A$lat >= -90 & A$lat <= 90)) {
+    stop("Message: Please ensure that all latitudes in input A are valid 
+         latitudes between -90 degrees and 90 degrees.", call. = FALSE)
+  }
+  if (!all(B$lat >= -90 & B$lat <= 90)) {
+    stop("Message: Please ensure that all latitudes in input B are valid 
+         latitudes between -90 degrees and 90 degrees.", call. = FALSE)
+  }
+  # check if longitude inputs are valid coordinates between -180 and 180
+  if (!all(A$lon >= -180 & A$lon <= 180)) {
+    stop("Message: Please ensure that all longitudes in input A are valid 
+         longitudes between -180 degrees and 180 degrees.", call. = FALSE)
+  }
+  if (!all(B$lon >= -180 & B$lon <= 180)) {
+    stop("Message: Please ensure that all longitudes in input B are valid 
+         longitudes between -180 degrees and 180 degrees.", call. = FALSE)
+  }
+  # check if max_dist is numeric, is a single number, and greater than 0
+  if (!is.numeric(max_dist) || !length(max_dist) == 1 || !max_dist >= 0) {
+    stop("Message: Please input a single numeric value greater than 0 as the 
+         maxiumum distance .", call. = FALSE)
+  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   # Handle empty inputs
   if (nrow(A) == 0 || nrow(B) == 0) {
     return(data.frame(
