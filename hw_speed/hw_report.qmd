@@ -4,19 +4,11 @@ author: "Raymond"
 date: December 15, 2026
 date-format: "MM/DD/YYYY"
 format: html
-# number-sections: true
-# toc: true
-# editor_options:
-#   chunk_output_type: inline
-# knitr:
-#     opts_chunk:
-#         echo: true
-#         collapse: false
-#         message: false
-#         warning: false
-#         comment: "#>"
-#         R.options:
-#             knitr.graphics.auto_pdf: true
+number-sections: true
+toc: true
+editor_options:
+  chunk_output_type: inline
+
 ---
 
 # Introduction
@@ -346,7 +338,7 @@ Dd <- data.frame(
 # Benchmarking Example 2
 
 # profvis::profvis(match_spatial_points(Cc, Dd, fast = TRUE))
-# profvis::profvis(match_spatial_points(Cc, Dd, fast = FALSE))
+profvis::profvis(match_spatial_points(Cc, Dd, fast = FALSE))
 # profvis::profvis(match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000))
 # profvis::profvis(match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000))
 ```
@@ -364,54 +356,14 @@ while the `fast = FALSE` takes over a thousand ms to complete.
 #   match_spatial_points(Cc, Dd, fast = TRUE)
 # )
 
-summary(bench::mark(match_spatial_points(Cc, Dd, fast = TRUE), iterations = 10))
-summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE), iterations = 10))
+# summary(bench::mark(match_spatial_points(Cc, Dd, fast = TRUE), iterations = 10))
+# summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE), iterations = 10))
 # summary(bench::mark(match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000), iterations = 10))
 # summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000), iterations = 10))
 
 ```
 
 
-
-```{r}
-# n_cores <- 10
-# cl <- parallel::makeCluster(n_cores) # defaults to type = "PSOCK"
-# 
-# results <- parallel::parLapply(cl, 1:10, function(x) x^2)
-# 
-# parallel::stopCluster(cl)
-# 
-# 
-# # Set the number of workers
-# workers <- 2L
-# 
-# 
-# boot_mean_psock <- function(x, n_boot = 1000, workers = 2L, seed = 702) {
-#   cl <- parallel::makeCluster(workers, type = "PSOCK")
-#   on.exit(parallel::stopCluster(cl), add = TRUE)
-#   parallel::clusterExport(cl, "x", envir = environment())
-#   parallel::clusterSetRNGStream(cl, iseed = seed)
-#   
-#   results <- parallel::parLapply(cl, seq_len(n_boot), function(i) {
-#     n <- length(x)
-#     # Draw indices and calculate one bootstrap mean, as in Exercise 2.
-#     indices <- sample.int(n, size = n, replace = TRUE)
-#     mean(x[indices])
-#     
-#   })
-#   
-#   # parLapply() returns a list; turn it into a numeric vector
-#   unlist(results, use.names = FALSE)
-# }
-
-
-
-
-
-
-
-
-```
 
 ```{r}
 
@@ -422,27 +374,27 @@ source("match_spatial_points.R")
 
 source("fast_match_spatial_points.R")
 
+# 
+# all.equal(
+#   match_spatial_points(Aa, Bb, fast = TRUE),
+#   fast_match_spatial_points(Aa, Bb, fast = TRUE)
+# )
+# all.equal(
+#   match_spatial_points(Aa, Bb, fast = FALSE),
+#   fast_match_spatial_points(Aa, Bb, fast = FALSE)
+# )
+# all.equal(
+#   match_spatial_points(Cc, Dd, fast = TRUE),
+#   fast_match_spatial_points(Cc, Dd, fast = TRUE)
+# )
+# all.equal(
+#   match_spatial_points(Cc, Dd, fast = FALSE),
+#   fast_match_spatial_points(Cc, Dd, fast = FALSE)
+# )
 
-all.equal(
-  match_spatial_points(Aa, Bb, fast = TRUE),
-  fast_match_spatial_points(Aa, Bb, fast = TRUE)
-)
-all.equal(
-  match_spatial_points(Aa, Bb, fast = FALSE),
-  fast_match_spatial_points(Aa, Bb, fast = FALSE)
-)
-all.equal(
-  match_spatial_points(Cc, Dd, fast = TRUE),
-  fast_match_spatial_points(Cc, Dd, fast = TRUE)
-)
-all.equal(
-  match_spatial_points(Cc, Dd, fast = FALSE),
-  fast_match_spatial_points(Cc, Dd, fast = FALSE)
-)
 
 
-
-#### Test 2 ----
+#### Test 3 ----
 # make n length list of random names, latitudes, and longitudes for data frame
 set.seed(702)
 n_list_Z = 100
@@ -488,8 +440,16 @@ system.time({
   function_means2 = fast_match_spatial_points(Zz, Xx, fast = FALSE)
 })
 
+profvis::profvis(match_spatial_points(Zz, Xx, fast = FALSE))
+profvis::profvis(fast_match_spatial_points(Zz, Xx, fast = FALSE))
 
 
+
+profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE))
+profvis::profvis(fast_match_spatial_points(Aa, Bb, fast = FALSE))
+
+summary(bench::mark(match_spatial_points(Aa, Bb, fast = FALSE), iterations = 10))
+summary(bench::mark(fast_match_spatial_points(Aa, Bb, fast = FALSE), iterations = 10))
 
 ```
 

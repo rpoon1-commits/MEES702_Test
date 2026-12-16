@@ -80,28 +80,6 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
   name_A <- deparse(substitute(A))
   name_B <- deparse(substitute(B))
 
-  # # Input validation
-  # stopifnot(
-  #   # checks if A and B are data frames
-  #   is.data.frame(A) && is.data.frame(B),
-  #   # check if the type of data in data frames are correct
-  #   all(c("id", "lat", "lon") %in% names(A)),
-  #   all(c("id", "lat", "lon") %in% names(B)),
-  #   # check if latitude and longitude inputs are numeric numbers
-  #   is.numeric(A$lat) && is.numeric(A$lon),
-  #   is.numeric(B$lat) && is.numeric(B$lon),
-  #   # check if latitude and longitude inputs are finite numbers
-  #   all(is.finite(A$lat)) && all(is.finite(A$lon)),
-  #   all(is.finite(B$lat)) && all(is.finite(B$lon)),
-  #   # check if latitude inputs are valid coordinates between -90 and 90
-  #   all(A$lat >= -90 & A$lat <= 90),
-  #   all(B$lat >= -90 & B$lat <= 90),
-  #   # check if longitude inputs are valid coordinates between -180 and 180
-  #   all(A$lon >= -180 & A$lon <= 180),
-  #   all(B$lon >= -180 & B$lon <= 180),
-  #   # check if max_dist is numeric, is a single number, and greater than 0
-  #   is.numeric(max_dist) && length(max_dist) == 1 && max_dist >= 0
-  # )
   ## Input validation
   
   # checks if A and B are data frames
@@ -198,7 +176,7 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
 
   } else {
     # Use geodesic distances (more accurate but slow)
-
+    
     # Initialize output data frame with A's information
     n_A <- nrow(A)
     match_df <- data.frame(
@@ -211,40 +189,66 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
       distance_m = NA_real_,
       stringsAsFactors = FALSE
     )
-
+    
+    
+    points_B <- B[, c("lon", "lat")]
+    B_id <- B$id
+    B_lat <- B$lat
+    B_lon <- B$lon
+    match_id_B <- match_df$id_B
+    match_lat_B <-  match_df$lat_B
+    match_lon_B <- match_df$lon_B
+    match_dist_B <- match_df$distance_m
+    
+    
     # For each element in A, calculate distances and find nearest points
     for (i in 1:n_A) {
-
+      
       # Coordinates of the current point from A
       point_A <- c(A$lon[i], A$lat[i])
-
+      
       # Calculate geodesic distances to all points in B
       distances <- geosphere::distGeo(
         point_A,
-        B[, c("lon", "lat")]
+        points_B
       )
-
+      
       # Find index of minimum distance
       min_idx <- which.min(distances)
-
+      
       # Fill in matching information
-      match_df$id_B[i] <- B$id[min_idx]
-      match_df$lat_B[i] <- B$lat[min_idx]
-      match_df$lon_B[i] <- B$lon[min_idx]
-      match_df$distance_m[i] <- distances[min_idx]
+      match_id_B[i] <- B_id[min_idx]
+      match_lat_B[i] <- B_lat[min_idx]
+      match_lon_B[i] <- B_lon[min_idx]
+      match_dist_B[i] <- distances[min_idx]
+      
     }
+    
+    match_df$id_B <- match_id_B
+    match_df$lat_B <- match_lat_B 
+    match_df$lon_B <- match_lon_B
+    match_df$distance_m <- match_dist_B
   }
-
-  # Rename columns to include input data frame names
-  colnames(match_df) <- c(
-    paste0("id_", name_A),
-    paste0("lat_", name_A),
-    paste0("lon_", name_A),
-    paste0("id_", name_B),
-    paste0("lat_", name_B),
-    paste0("lon_", name_B),
-    "distance_m"
-  )
+  
+  
+  
+    # Rename columns
+    colnames(match_df) <- c(
+      paste0("id_", name_A),
+      paste0("lat_", name_A),
+      paste0("lon_", name_A),
+      paste0("id_", name_B),
+      paste0("lat_", name_B),
+      paste0("lon_", name_B),
+      "distance_m"
+    )
+    
+    
+    
+    
+    
+    
+    
 
   # Apply maximum distance filter
   match_df[[paste0("id_", name_B)]][match_df$distance_m > max_dist] <- NA_character_
@@ -254,3 +258,6 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
 
   return(match_df)
 }
+
+
+
