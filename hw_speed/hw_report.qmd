@@ -248,7 +248,7 @@ match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
 }
 ```
 
-# Benchmarking the Unoptimized Code
+# Stress-Testing the Unoptimized Code
 
   The function has 6 different input arrangements: 
 1) Fast matching without a maximum distance. 
@@ -261,9 +261,10 @@ match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
    RANN::nn2. 
 Due to function abstraction, I will not benchmark the last two cases and only 
 focus on the first four test cases. To stress-test the function, I used the 
-two examples. The first stress test involves puting 20,000 random coordinates 
+two examples. The first stress test involves putting 20,000 random coordinates 
 in List A and comparing them against 3 fixed coordinates in List B. I used
 both fast and slow matching with and without a 2000 distance cutoff. 
+
 ```{r}
 #### Test 1 ----
 # load the function
@@ -291,11 +292,12 @@ Bb <- data.frame(
 
 # Benchmarking Example 1
 
-# profvis::profvis(match_spatial_points(Aa, Bb, fast = TRUE))
-# profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE))
-# profvis::profvis(match_spatial_points(Aa, Bb, fast = TRUE, max_dist = 2000))
-# profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE, max_dist = 2000))
+profvis::profvis(match_spatial_points(Aa, Bb, fast = TRUE))
+profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE))
+profvis::profvis(match_spatial_points(Aa, Bb, fast = TRUE, max_dist = 2000))
+profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE, max_dist = 2000))
 ```
+ 
   According to `profvis`, the `match_spatial_points` function finishes very 
 quickly if the fast option is `fast = TRUE`, completing in under several ms. 
 This means that the `RANN::nn2` function is very fast and has little in terms 
@@ -303,10 +305,13 @@ of room for optimization. However, when the function is run using the
 `fast = FALSE` option, the function runs very slow, meaning that 
 `geosphere::distGeo` is a very slow function. I will focus my efforts in 
 optimizing the `fast = FALSE` option of the `match_spatial_points` function.
+  Since the distance cutoff section of the function did not contribute much to
+speed of the funciton, I will not use it in future tests. 
 
   To test the `match_spatial_points` function again, I have created another 
 stress test. This time, List A has 1000 coordinates to match against 2000 
 coordinates in List B. 
+
 ```{r}
 #### Test 2 ----
 # make n length list of random names, latitudes, and longitudes for data frame
@@ -337,10 +342,8 @@ Dd <- data.frame(
 
 # Benchmarking Example 2
 
-# profvis::profvis(match_spatial_points(Cc, Dd, fast = TRUE))
+profvis::profvis(match_spatial_points(Cc, Dd, fast = TRUE))
 profvis::profvis(match_spatial_points(Cc, Dd, fast = FALSE))
-# profvis::profvis(match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000))
-# profvis::profvis(match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000))
 ```
 
  Similar to the first stress test, `fast = TRUE` option finishes very quickly
@@ -348,110 +351,298 @@ while the `fast = FALSE` takes over a thousand ms to complete.
 
 
 
+# Benchmarking the Unoptimized Code
 
-
+  To get a base line reading for the unoptimized code, I will run the first 
+stress-test 10 times and measure the average time and resources to run the code.
+In the initial `profvis` of the first stress-test using a list of 20,000
+coordinates in List A, it took over 3000 ms to complete. It also had an 
+iteration frequency of 0.140 iterations per second,
 ```{r}
-
-# results <- bench::mark(
-#   match_spatial_points(Cc, Dd, fast = TRUE)
-# )
-
-# summary(bench::mark(match_spatial_points(Cc, Dd, fast = TRUE), iterations = 10))
-# summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE), iterations = 10))
-# summary(bench::mark(match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000), iterations = 10))
-# summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000), iterations = 10))
-
+T1 <- bench::mark(match_spatial_points(Aa, Bb, fast = FALSE), iterations = 10)
+```
+```{r}
+#| label: tbl-Unoptimized
+#| tbl-cap: "Unoptimized Code Stress-Test Statistics"
+summary(T1)
 ```
 
 
 
+  It takes an average of 6.94 seconds to run the unoptimized code with the 
+inputs of the first stress-test. 
+
+
+# Optimizing the function
+  After looping at section of code that is run when `fast = FALSE`, 
+I notice that there are a lot of column calling in the for loop.
+
+```{r, eval = FALSE}
+} else {
+    # Use geodesic distances (more accurate but slow)
+
+    # Initialize output data frame with A's information
+    n_A <- nrow(A)
+    match_df <- data.frame(
+      id_A = A$id,
+      lat_A = A$lat,
+      lon_A = A$lon,
+      id_B = NA_character_,
+      lat_B = NA_real_,
+      lon_B = NA_real_,
+      distance_m = NA_real_,
+      stringsAsFactors = FALSE
+    )
+
+    # For each element in A, calculate distances and find nearest points
+    for (i in 1:n_A) {
+
+      # Coordinates of the current point from A
+      point_A <- c(A$lon[i], A$lat[i])
+
+      # Calculate geodesic distances to all points in B
+      distances <- geosphere::distGeo(
+        point_A,
+        B[, c("lon", "lat")]
+      )
+
+      # Find index of minimum distance
+      min_idx <- which.min(distances)
+
+      # Fill in matching information
+      match_df$id_B[i] <- B$id[min_idx]
+      match_df$lat_B[i] <- B$lat[min_idx]
+      match_df$lon_B[i] <- B$lon[min_idx]
+      match_df$distance_m[i] <- distances[min_idx]
+    }
+  }
+```
+
+Calling columns takes computational resources. Moving the column calling 
+outside the loop will make that section of code faster. 
+
+```{r, eval = FALSE}
+ } else {
+    # Use geodesic distances (more accurate but slow)
+    
+    # Initialize output data frame with A's information
+    n_A <- nrow(A)
+    match_df <- data.frame(
+      id_A = A$id,
+      lat_A = A$lat,
+      lon_A = A$lon,
+      id_B = NA_character_,
+      lat_B = NA_real_,
+      lon_B = NA_real_,
+      distance_m = NA_real_,
+      stringsAsFactors = FALSE
+    )
+    
+    
+    points_B <- B[, c("lon", "lat")]
+    B_id <- B$id
+    B_lat <- B$lat
+    B_lon <- B$lon
+    match_id_B <- match_df$id_B
+    match_lat_B <-  match_df$lat_B
+    match_lon_B <- match_df$lon_B
+    match_dist_B <- match_df$distance_m
+    
+    
+    # For each element in A, calculate distances and find nearest points
+    for (i in 1:n_A) {
+      
+      # Coordinates of the current point from A
+      point_A <- c(A$lon[i], A$lat[i])
+      
+      # Calculate geodesic distances to all points in B
+      distances <- geosphere::distGeo(
+        point_A,
+        points_B
+      )
+      
+      # Find index of minimum distance
+      min_idx <- which.min(distances)
+      
+      # Fill in matching information
+      match_id_B[i] <- B_id[min_idx]
+      match_lat_B[i] <- B_lat[min_idx]
+      match_lon_B[i] <- B_lon[min_idx]
+      match_dist_B[i] <- distances[min_idx]
+      
+    }
+    
+    match_df$id_B <- match_id_B
+    match_df$lat_B <- match_lat_B 
+    match_df$lon_B <- match_lon_B
+    match_df$distance_m <- match_dist_B
+  }
+```
+
+# Testing the optimized code
+  I have made the code optimizations as a new function called 
+`fast_match_spatial_points()`. Using `profvis` with the same inputs as 
+stress-test 1 leads toa  very noticeable decrease in run time. In the 
+unoptimized code, it took `profvis` over 3000 ms, but `profvis` less than 
+1000 ms to finish running the optimized code. 
+
+
 ```{r}
-
-# load the function
-source("match_spatial_points.R")
-
-
-
 source("fast_match_spatial_points.R")
-
-# 
-# all.equal(
-#   match_spatial_points(Aa, Bb, fast = TRUE),
-#   fast_match_spatial_points(Aa, Bb, fast = TRUE)
-# )
-# all.equal(
-#   match_spatial_points(Aa, Bb, fast = FALSE),
-#   fast_match_spatial_points(Aa, Bb, fast = FALSE)
-# )
-# all.equal(
-#   match_spatial_points(Cc, Dd, fast = TRUE),
-#   fast_match_spatial_points(Cc, Dd, fast = TRUE)
-# )
-# all.equal(
-#   match_spatial_points(Cc, Dd, fast = FALSE),
-#   fast_match_spatial_points(Cc, Dd, fast = FALSE)
-# )
-
-
-
-#### Test 3 ----
-# make n length list of random names, latitudes, and longitudes for data frame
-set.seed(702)
-n_list_Z = 100
-name_list_Z <- randomNames::randomNames(n_list_Z, name.order = "first.last",
-                                        name.sep = "")
-lat_list_Z <- runif(n = n_list_Z, min = 40.6500, max = 40.8000)
-lon_list_Z <- runif(n = n_list_Z, min = -74.0300, max = -73.9900)
-
-n_list_X = 100
-name_list_X <- randomNames::randomNames(n_list_X, name.order = "first.last",
-                                        name.sep = "")
-lat_list_X <- runif(n = n_list_X, min = 40.6500, max = 40.8000)
-lon_list_X <- runif(n = n_list_X, min = -74.0300, max = -73.9900)
-
-# Example datasets
-Zz <- data.frame(
-  id = c(name_list_Z),
-  lat = c(lat_list_Z),
-  lon = c(lon_list_Z)
-)
-Xx <- data.frame(
-  id = c(name_list_X),
-  lat = c(lat_list_X),
-  lon = c(lon_list_X)
-)
-
-
-
-
-all.equal(
-  match_spatial_points(Zz, Xx, fast = TRUE),
-  fast_match_spatial_points(Zz, Xx, fast = TRUE)
-)
-all.equal(
-  match_spatial_points(Zz, Xx, fast = FALSE),
-  fast_match_spatial_points(Zz, Xx, fast = FALSE)
-)
-
-system.time({
-  function_means1 = match_spatial_points(Zz, Xx, fast = FALSE)
-})
-system.time({
-  function_means2 = fast_match_spatial_points(Zz, Xx, fast = FALSE)
-})
-
-profvis::profvis(match_spatial_points(Zz, Xx, fast = FALSE))
-profvis::profvis(fast_match_spatial_points(Zz, Xx, fast = FALSE))
-
-
-
 profvis::profvis(match_spatial_points(Aa, Bb, fast = FALSE))
 profvis::profvis(fast_match_spatial_points(Aa, Bb, fast = FALSE))
+```
 
-summary(bench::mark(match_spatial_points(Aa, Bb, fast = FALSE), iterations = 10))
-summary(bench::mark(fast_match_spatial_points(Aa, Bb, fast = FALSE), iterations = 10))
+  To further benchmark the optimized code, I ran the same stress-test 10 more
+times and the code took an average of 1.22 seconds to complete running. not 
+only that, it used less memory (11.9 gb vs 2.95 mb) to run the code. The
+optimized code had a higher iteration frequency of 0.793 iterations per second,
+meaning the code can be run about 5.6 times more frequently compared to 
+the unoptimized code. This implementation may come with a slight cost of 
+front-loading the memory before the for loop, but the over all savings in
+time and computational power is well worth the minor cost. 
+
+
+```{r}
+T2 <- bench::mark(fast_match_spatial_points(Aa, Bb, fast = FALSE), 
+                  iterations = 10)
+```
+```{r}
+#| label: tbl-Optimized
+#| tbl-cap: "Optimized Code Stress-Test Statistics"
+summary(T2)
+```
+
+
+  To ensure that the outputs of the unoptimized code and the optimized code
+are the same, I used the `all.equal()` function to compare both functions
+using the same four stress-test conditions and both stress-test inputs.
+
+```{r}
+all.equal(
+  match_spatial_points(Aa, Bb, fast = TRUE),
+  fast_match_spatial_points(Aa, Bb, fast = TRUE)
+)
+all.equal(
+  match_spatial_points(Aa, Bb, fast = FALSE),
+  fast_match_spatial_points(Aa, Bb, fast = FALSE)
+)
+all.equal(
+  match_spatial_points(Aa, Bb, fast = TRUE, max_dist = 2000),
+  fast_match_spatial_points(Aa, Bb, fast = TRUE, max_dist = 2000)
+)
+all.equal(
+  match_spatial_points(Aa, Bb, fast = FALSE, max_dist = 2000),
+  fast_match_spatial_points(Aa, Bb, fast = FALSE, max_dist = 2000)
+)
+
+all.equal(
+  match_spatial_points(Cc, Dd, fast = TRUE),
+  fast_match_spatial_points(Cc, Dd, fast = TRUE)
+)
+all.equal(
+  match_spatial_points(Cc, Dd, fast = FALSE),
+  fast_match_spatial_points(Cc, Dd, fast = FALSE)
+)
+all.equal(
+  match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000),
+  fast_match_spatial_points(Cc, Dd, fast = TRUE, max_dist = 2000)
+)
+all.equal(
+  match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000),
+  fast_match_spatial_points(Cc, Dd, fast = FALSE, max_dist = 2000)
+)
+```
+
+# Testing Edge-Cases
+  In the original code, there were some tests throw an error to ensure that
+the inputs were within a certain criteria. However, the original code did not 
+include informative error messages. In the optimized code, I have added
+these informative error messages.
+
+```{r, error = TRUE}
+# Normal data
+Ff <- data.frame(
+  id = c("fish1", "fish2", "fish3"),
+  lat = c(40.7128, 40.7228, 40.7328),
+  lon = c(-74.0060, -74.0160, -74.0260)
+)
+Gg <- data.frame(
+  id = c("grid1", "grid2", "grid3", "grid4"),
+  lat = c(40.7000, 40.7500, 40.7500, 40.7000),
+  lon = c(-74.0000, -74.0200, -74.0000, -74.0200)
+)
+
+match_spatial_points(Ff, Gg, fast = FALSE)
+fast_match_spatial_points(Ff, Gg, fast = FALSE)
+
+# Data label in coordinate inputs are not 'id', 'lat', or 'lon
+Hh <- data.frame(
+  id = c("grid1", "grid2", "grid3", "grid4"),
+  leg = c(40.7000, 40.7500, 40.7500, 40.7000),
+  lon = c(-74.0000, -74.0200, -74.0000, -74.0200)
+)
+match_spatial_points(Ff, Hh, fast = FALSE)
+fast_match_spatial_points(Ff, Hh, fast = FALSE)
+
+# Coordinate input is NULL
+Ii <- data.frame(
+NULL
+)
+match_spatial_points(Ff, Ii, fast = FALSE)
+fast_match_spatial_points(Ff, Ii, fast = FALSE)
+
+# Coordinate inputs are empty
+Jj <- data.frame(
+  id = c(),
+  leg = c(),
+  lon = c()
+)
+match_spatial_points(Ff, Jj, fast = FALSE)
+fast_match_spatial_points(Ff, Jj, fast = FALSE)
+
+# Coordinate inputs latitude is not valid
+Kk <- data.frame(
+  id = c("grid1", "grid2", "grid3", "grid4"),
+  lat = c(40.7000, 140.7500, 40.7500, 40.7000),
+  lon = c(-74.0000, -74.0200, -74.0000, -74.0200)
+)
+match_spatial_points(Ff, Kk, fast = FALSE)
+fast_match_spatial_points(Ff, Kk, fast = FALSE)
+
+# Coordinate inputs longitude is not valid
+Ll <- data.frame(
+  id = c("grid1", "grid2", "grid3", "grid4"),
+  lat = c(40.7000, 40.7500, 40.7500, 40.7000),
+  lon = c(-74.0000, -274.0200, -74.0000, -74.0200)
+)
+match_spatial_points(Ff, Ll, fast = FALSE)
+fast_match_spatial_points(Ff, Ll, fast = FALSE)
+
+
+# Coordinate input is not a data frame
+Mm <- 24
+match_spatial_points(Ff, Mm, fast = FALSE)
+fast_match_spatial_points(Ff, Mm, fast = FALSE)
+
+
+# Coordinate input is not number
+Nn <- data.frame(
+  id = c("grid1", "grid2", "grid3", "grid4"),
+  lat = c("hello", 40.7500, 40.7500, 40.7000),
+  lon = c(-74.0000, -74.0200, -74.0000, -74.0200)
+)
+match_spatial_points(Ff, Nn, fast = FALSE)
+fast_match_spatial_points(Ff, Nn, fast = FALSE)
+
+
+# Distance cutoff is not a valid number
+match_spatial_points(Ff, Gg, fast = FALSE, max_dist = -2000)
+fast_match_spatial_points(Ff, Gg, fast = FALSE, max_dist = -2000)
+
 
 ```
+
 
 
 
