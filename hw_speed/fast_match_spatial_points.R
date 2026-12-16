@@ -149,8 +149,8 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
   }
 
   if (fast) {
-    # Find the nearest neighbor using RANN (based on Euclidean distance, not geodesic)
-    # k = 1 for the single nearest neighbor
+    # Find the nearest neighbor using RANN (based on Euclidean distance,
+    # not geodesic) k = 1 for the single nearest neighbor
     nn_results <- RANN::nn2(query = A[, c("lon", "lat")],
                             data =  B[, c("lon", "lat")],
                             k = 1,
@@ -190,16 +190,17 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
       stringsAsFactors = FALSE
     )
     
-    
+    # Extracting the data from the columns before the for loop
     points_B <- B[, c("lon", "lat")]
     B_id <- B$id
     B_lat <- B$lat
     B_lon <- B$lon
+    
+    # accessing the NA entries in the data frame
     match_id_B <- match_df$id_B
     match_lat_B <-  match_df$lat_B
     match_lon_B <- match_df$lon_B
     match_dist_B <- match_df$distance_m
-    
     
     # For each element in A, calculate distances and find nearest points
     for (i in 1:n_A) {
@@ -221,16 +222,15 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
       match_lat_B[i] <- B_lat[min_idx]
       match_lon_B[i] <- B_lon[min_idx]
       match_dist_B[i] <- distances[min_idx]
-      
-    }
+      }
     
+    # Taking the data from the for loop and overwriting the NA values in the 
+    # master data that will be returned once the function is done
     match_df$id_B <- match_id_B
     match_df$lat_B <- match_lat_B 
     match_df$lon_B <- match_lon_B
     match_df$distance_m <- match_dist_B
   }
-  
-  
   
     # Rename columns
     colnames(match_df) <- c(
@@ -242,14 +242,6 @@ fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
       paste0("lon_", name_B),
       "distance_m"
     )
-    
-    
-    
-    
-    
-    
-    
-
   # Apply maximum distance filter
   match_df[[paste0("id_", name_B)]][match_df$distance_m > max_dist] <- NA_character_
   match_df[[paste0("lat_", name_B)]][match_df$distance_m > max_dist] <- NA_real_
