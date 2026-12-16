@@ -373,7 +373,125 @@ summary(bench::mark(match_spatial_points(Cc, Dd, fast = FALSE), iterations = 10)
 
 
 
+```{r}
+# n_cores <- 10
+# cl <- parallel::makeCluster(n_cores) # defaults to type = "PSOCK"
+# 
+# results <- parallel::parLapply(cl, 1:10, function(x) x^2)
+# 
+# parallel::stopCluster(cl)
+# 
+# 
+# # Set the number of workers
+# workers <- 2L
+# 
+# 
+# boot_mean_psock <- function(x, n_boot = 1000, workers = 2L, seed = 702) {
+#   cl <- parallel::makeCluster(workers, type = "PSOCK")
+#   on.exit(parallel::stopCluster(cl), add = TRUE)
+#   parallel::clusterExport(cl, "x", envir = environment())
+#   parallel::clusterSetRNGStream(cl, iseed = seed)
+#   
+#   results <- parallel::parLapply(cl, seq_len(n_boot), function(i) {
+#     n <- length(x)
+#     # Draw indices and calculate one bootstrap mean, as in Exercise 2.
+#     indices <- sample.int(n, size = n, replace = TRUE)
+#     mean(x[indices])
+#     
+#   })
+#   
+#   # parLapply() returns a list; turn it into a numeric vector
+#   unlist(results, use.names = FALSE)
+# }
 
+
+
+
+
+
+
+
+```
+
+```{r}
+
+# load the function
+source("match_spatial_points.R")
+
+
+
+source("fast_match_spatial_points.R")
+
+
+all.equal(
+  match_spatial_points(Aa, Bb, fast = TRUE),
+  fast_match_spatial_points(Aa, Bb, fast = TRUE)
+)
+all.equal(
+  match_spatial_points(Aa, Bb, fast = FALSE),
+  fast_match_spatial_points(Aa, Bb, fast = FALSE)
+)
+all.equal(
+  match_spatial_points(Cc, Dd, fast = TRUE),
+  fast_match_spatial_points(Cc, Dd, fast = TRUE)
+)
+all.equal(
+  match_spatial_points(Cc, Dd, fast = FALSE),
+  fast_match_spatial_points(Cc, Dd, fast = FALSE)
+)
+
+
+
+#### Test 2 ----
+# make n length list of random names, latitudes, and longitudes for data frame
+set.seed(702)
+n_list_Z = 100
+name_list_Z <- randomNames::randomNames(n_list_Z, name.order = "first.last",
+                                        name.sep = "")
+lat_list_Z <- runif(n = n_list_Z, min = 40.6500, max = 40.8000)
+lon_list_Z <- runif(n = n_list_Z, min = -74.0300, max = -73.9900)
+
+n_list_X = 100
+name_list_X <- randomNames::randomNames(n_list_X, name.order = "first.last",
+                                        name.sep = "")
+lat_list_X <- runif(n = n_list_X, min = 40.6500, max = 40.8000)
+lon_list_X <- runif(n = n_list_X, min = -74.0300, max = -73.9900)
+
+# Example datasets
+Zz <- data.frame(
+  id = c(name_list_Z),
+  lat = c(lat_list_Z),
+  lon = c(lon_list_Z)
+)
+Xx <- data.frame(
+  id = c(name_list_X),
+  lat = c(lat_list_X),
+  lon = c(lon_list_X)
+)
+
+
+
+
+all.equal(
+  match_spatial_points(Zz, Xx, fast = TRUE),
+  fast_match_spatial_points(Zz, Xx, fast = TRUE)
+)
+all.equal(
+  match_spatial_points(Zz, Xx, fast = FALSE),
+  fast_match_spatial_points(Zz, Xx, fast = FALSE)
+)
+
+system.time({
+  function_means1 = match_spatial_points(Zz, Xx, fast = FALSE)
+})
+system.time({
+  function_means2 = fast_match_spatial_points(Zz, Xx, fast = FALSE)
+})
+
+
+
+
+```
 
 
 

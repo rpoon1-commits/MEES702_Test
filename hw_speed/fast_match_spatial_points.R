@@ -74,7 +74,7 @@
 #' @importFrom stats setNames
 #' @export
 #'
-match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
+fast_match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
 
   # Capture input data frame names
   name_A <- deparse(substitute(A))
@@ -148,16 +148,8 @@ match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
   # check if max_dist is numeric, is a single number, and greater than 0
   if (!is.numeric(max_dist) || !length(max_dist) == 1 || !max_dist >= 0) {
     stop("Message: Please input a single numeric value greater than 0 as the 
-         maxiumum distance .", call. = FALSE)
+         maxiumum distance.", call. = FALSE)
   }
-  
-  
-  
-  
-  
-  
-  
-  
   
   
   # Handle empty inputs
