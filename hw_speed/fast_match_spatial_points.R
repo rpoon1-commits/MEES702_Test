@@ -1,3 +1,12 @@
+# Name: Raymond Poon
+# Date: 12-15-26
+# Target function: rarefun::match_spatial_points()	 
+
+# Key optimizations: Moving the data frame look up calls out of the for loop.
+# I made the data frame look ups into variables for easier and quicker calling
+# and overwriting.
+
+
 #' Match Spatial Points between Two Datasets
 #'
 #' Matches each point in the first dataset (\code{A}) to the nearest point in the second
